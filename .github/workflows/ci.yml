@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout cannot fetch from a SHA-256 repository, so check out by ref with plain git.
+      - name: Checkout (SHA-256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --quiet --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --quiet --depth=1 origin "${GITHUB_REF}"
+          git checkout --quiet --detach FETCH_HEAD
+          git log -1 --format='checked out %H'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --all-features -- -D warnings
+      - run: cargo test --all-features
+      - run: cargo doc --all-features --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout cannot fetch from a SHA-256 repository, so check out by ref with plain git.
+      - name: Checkout (SHA-256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --quiet --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --quiet --depth=1 origin "${GITHUB_REF}"
+          git checkout --quiet --detach FETCH_HEAD
+          git log -1 --format='checked out %H'
+      - name: Read rust-version from Cargo.toml
+        id: msrv
+        run: echo "version=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.msrv.outputs.version }}
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --all-features
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout cannot fetch from a SHA-256 repository, so check out by ref with plain git.
+      - name: Checkout (SHA-256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --quiet --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --quiet --depth=1 origin "${GITHUB_REF}"
+          git checkout --quiet --detach FETCH_HEAD
+          git log -1 --format='checked out %H'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: List package contents
+        run: cargo package --list --allow-dirty | tee package-list.txt
+      - name: Fail if training/ or parity/ files are packaged
+        run: |
+          if grep -E '^(training|parity)/' package-list.txt; then
+            echo "training/ or parity/ files must not be in the .crate" >&2
+            exit 1
+          fi

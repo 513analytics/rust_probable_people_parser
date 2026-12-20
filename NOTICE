@@ -1,0 +1,16 @@
+probablepeople (Rust)
+Copyright (c) 2026 513 Analytics LLC
+
+src/metaphone.rs is adapted from the DoubleMetaphone implementation in rphonetic
+(https://github.com/Dalvany/rphonetic, Apache-2.0, Copyright 2022 Dalvany), a port of
+Apache Commons Codec. That file is licensed under the Apache License, Version 2.0;
+the rest of this crate is licensed under the MIT License. See LICENSE and
+THIRD_PARTY_LICENSES.md.
+
+The following notice is reproduced from Apache Commons Codec:
+
+Apache Commons Codec
+Copyright 2002-2026 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (https://www.apache.org/).

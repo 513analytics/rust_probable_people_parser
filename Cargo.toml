@@ -1,0 +1,47 @@
+[package]
+name = "probablepeople"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+authors = ["513 Analytics LLC", "Claude (Anthropic)"]
+description = "Pure-Rust port of DataMade's probablepeople: parse person and company names into labeled parts with a CRF."
+license = "MIT AND Apache-2.0"
+repository = "https://github.com/513analytics/rust_probable_people_parser"
+homepage = "https://github.com/513analytics/rust_probable_people_parser"
+readme = "README.md"
+keywords = ["name-parsing", "crf", "nlp", "probablepeople", "parser"]
+categories = ["parsing", "text-processing"]
+include = [
+    "/src/**",
+    "/models/**",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE",
+    "/NOTICE",
+    "/THIRD_PARTY_LICENSES.md",
+    "/CHANGELOG.md",
+    "/MODELS.md",
+    "/PARITY.md",
+]
+
+[features]
+default = []
+serde = ["dep:serde"]
+cli = ["serde", "dep:serde_json"]
+
+[[bin]]
+name = "probablepeople"
+path = "src/bin/probablepeople.rs"
+required-features = ["cli"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+crfs = "0.4"
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+
+[dev-dependencies]
+flate2 = "1.1.11"
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }

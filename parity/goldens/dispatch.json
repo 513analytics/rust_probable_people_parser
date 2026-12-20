@@ -1,0 +1,19 @@
+{
+  "invalid_type": {
+    "''": "KeyError('')",
+    "'Person'": "KeyError('Person')",
+    "'address'": "KeyError('address')",
+    "'corporation'": "KeyError('corporation')",
+    "'unknown'": "KeyError('unknown')"
+  },
+  "parse_whitespace": [],
+  "tag_empty": [
+    {},
+    "Person"
+  ],
+  "tokenize_bytes": [
+    "John",
+    "Smith"
+  ],
+  "type_none_equals_generic": true
+}
