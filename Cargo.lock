@@ -148,10 +148,11 @@ dependencies = [
 
 [[package]]
 name = "probablepeople"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "crfs",
  "flate2",
+ "roxmltree",
  "serde",
  "serde_json",
 ]
@@ -214,6 +215,15 @@ name = "regex-automata"
 version = "0.4.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41d60ef07df457506a0a1a2073112eb4aae5733dbd2813c3da77d1b0fd441158"
+
+[[package]]
+name = "roxmltree"
+version = "0.21.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a"
+dependencies = [
+ "memchr",
+]
 
 [[package]]
 name = "serde"

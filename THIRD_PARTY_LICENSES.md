@@ -9,11 +9,18 @@ require.
 | probablepeople 0.5.6 (DataMade) | The algorithm and feature set we port, the three trained reference models in `models/`, and the labeled training data (kept in the repository under `training/`, not in the published crate) | MIT | The Atlanta Journal Constitution (2014) |
 | CRFsuite | The CRF model file format and algorithms that `crfs` ports | BSD-3-Clause | Naoaki Okazaki (2007-2010) |
 | crfs (messense) | Pure-Rust CRF engine we depend on | MIT | messense (2021) |
+| cqdb (messense) | String database of the model files; a dependency of `crfs` | MIT | messense (2021) |
 | liblbfgs | The L-BFGS / OWL-QN optimizer that CRFsuite, and so `crfs`, is based on | MIT | Jorge Nocedal (1990), Naoaki Okazaki (2007-2010) |
+| roxmltree (RazrFalcon) | XML reader, linked only with the `train` feature | MIT OR Apache-2.0 (used under MIT) | Yevhenii Reizner (2018) |
 | python-crfsuite | Produced the reference models (parity tooling only, not distributed) | MIT | ScrapingHub Inc. and contributors (2014-2017) |
 | parserator (DataMade) | Produced the reference models and defines the labeled-XML training format (parity tooling only, not distributed) | MIT | datamade (2014) |
 | probableparsing (DataMade) | Upstream's `RepeatedLabelError` and tag-grouping helper that we re-implement (not distributed) | MIT | datamade (2016) |
 | rphonetic 4.0.4 (Dalvany), a port of Apache Commons Codec `DoubleMetaphone` | The rule logic of `src/metaphone.rs` is adapted from it (modified: byte-based, reference-specific fixes) | Apache-2.0 | Dalvany (2022); The Apache Software Foundation |
+
+The other Rust crates in the dependency tree are used unmodified under their own licenses, whose texts ship with them:
+anyhow, bitflags, bstr, cfg-if, getrandom, itoa, libc, log, ppv-lite86, rand, rand_chacha, rand_core, regex-automata,
+serde, serde_core and serde_json (MIT OR Apache-2.0), memchr (Unlicense OR MIT), zerocopy (BSD-2-Clause OR Apache-2.0 OR
+MIT) and zmij (MIT).
 
 The embedded name tables are described in the next section. The double-metaphone implementation (`src/metaphone.rs`) is described below. The `doublemetaphone` PyPI package is
 Artistic-2.0 and is **not** used or copied by this crate; it is only the reference that parity goldens are generated
@@ -131,6 +138,36 @@ SOFTWARE.
 
 ---
 
+## cqdb (messense), MIT
+
+Source: https://github.com/messense/cqdb-rs
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2021 messense
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
 ## liblbfgs (Jorge Nocedal, Naoaki Okazaki), MIT
 
 ```text
@@ -156,6 +193,34 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+```
+
+---
+
+## roxmltree (RazrFalcon), MIT
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2018 Yevhenii Reizner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ---

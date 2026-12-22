@@ -39,9 +39,11 @@ fn tagger(model: ModelType) -> Option<&'static Tagger<'static>> {
 /// Labels for `tokens` (non-empty), one per token. Empty if the model cannot be used, which would be a
 /// packaging bug (the tests load all three).
 pub(crate) fn label_tokens(tokens: &[String], model: ModelType) -> Vec<Label> {
-    let Some(tagger) = tagger(model) else {
-        return Vec::new();
-    };
+    tagger(model).map_or_else(Vec::new, |t| label_with(t, tokens))
+}
+
+/// Labels for `tokens` (non-empty) from any tagger; empty if it cannot label them.
+pub(crate) fn label_with(tagger: &Tagger<'_>, tokens: &[String]) -> Vec<Label> {
     let items: Vec<Vec<Attribute>> = features_crf(tokens)
         .into_iter()
         .map(|attrs| {

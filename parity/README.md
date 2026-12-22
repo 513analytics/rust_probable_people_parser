@@ -14,6 +14,7 @@ uv run python gen_goldens.py     # corpora/*.txt -> goldens/goldens.jsonl.gz + g
 uv run python gen_tables.py      # goldens/tables/ratios.json, gender.json
 uv run python gen_rust_tables.py # ../src/data/{ratios,gender,unicode}.bin (compact tables embedded in the crate)
 uv run python gen_fuzz_goldens.py # goldens/fuzz.jsonl.gz: 1,500 seeded random Unicode/punctuation inputs x 3 models
+uv run python train_report.py    # Rust trainer vs pycrfsuite -> the tables in TRAINING.md; about an hour and a half
 uv run python retrain_check.py   # rebuilds the 3 models with upstream's commands; ~2 min per seed
 ```
 

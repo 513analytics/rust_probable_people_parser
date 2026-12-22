@@ -7,7 +7,8 @@
 //! repository. It is not affiliated with or endorsed by DataMade.
 //!
 //! Three models are embedded, selected with [`ModelType`]: `Generic` (people and companies),
-//! `Person` and `Company`. They load lazily on first use and are shared by all threads.
+//! `Person` and `Company`. They load lazily on first use and are shared by all threads. A [`Parser`]
+//! loads a model of your own, and the `train` module (feature `train`) makes one.
 //!
 //! ```
 //! use probablepeople::{parse, tag, tokenize, Label, ModelType, NameType};
@@ -27,6 +28,7 @@
 //! * `serde`: `Serialize` / `Deserialize` for the outputs ([`Tagged`], [`NameType`], [`Label`],
 //!   [`RepeatedLabelError`]).
 //! * `cli`: builds the `probablepeople` command-line tool (implies `serde`).
+//! * `train`: the `train` module, and with `cli` the `probablepeople train` command.
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
@@ -35,16 +37,21 @@
     deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)
 )]
 
+mod check;
 mod data;
 mod error;
 mod features;
 mod label;
 mod metaphone;
 mod models;
+mod parser;
 mod tokenize;
+#[cfg(feature = "train")]
+pub mod train;
 
 pub use error::RepeatedLabelError;
 pub use label::{Label, ParseLabelError};
+pub use parser::{ModelError, Parser};
 
 /// Which embedded model to use. Python's `type=None` / `'generic'`, `'person'` and `'company'`.
 ///
@@ -210,6 +217,18 @@ pub fn parse(name: &str, model: ModelType) -> Vec<(String, Label)> {
 /// assert!(empty.components.is_empty());
 /// ```
 pub fn tag(name: &str, model: ModelType) -> Result<Tagged, RepeatedLabelError> {
+    // As upstream does, the error reports the generic model's parse whatever `model` is.
+    tag_parsed(name, parse(name, model), || {
+        as_strings(parse(name, ModelType::Generic))
+    })
+}
+
+/// The grouping of `tag()`. `error_parse` gives the `parsed_string` of a [`RepeatedLabelError`].
+pub(crate) fn tag_parsed(
+    name: &str,
+    parsed: Vec<(String, Label)>,
+    error_parse: impl FnOnce() -> Vec<(String, String)>,
+) -> Result<Tagged, RepeatedLabelError> {
     const INTERRUPTING: [&str; 7] = [
         "CorporationNameOrganization",
         "CorporationNameBranchType",
@@ -220,7 +239,6 @@ pub fn tag(name: &str, model: ModelType) -> Result<Tagged, RepeatedLabelError> {
         "OtherCorporationNameBranchIdentifier",
     ];
 
-    let parsed = parse(name, model);
     let mut tagged: Vec<(String, Vec<String>)> = Vec::new();
     let mut prev_label: Option<String> = None;
     let (mut and_label, mut proxy_label, mut aka_label) = (false, false, false);
@@ -250,7 +268,7 @@ pub fn tag(name: &str, model: ModelType) -> Result<Tagged, RepeatedLabelError> {
             } else {
                 return Err(RepeatedLabelError {
                     original_string: name.to_owned(),
-                    parsed_string: generic_parse_strings(name),
+                    parsed_string: error_parse(),
                     repeated_label: label,
                 });
             }
@@ -281,9 +299,9 @@ pub fn tag(name: &str, model: ModelType) -> Result<Tagged, RepeatedLabelError> {
     })
 }
 
-/// The generic model's parse as strings: what Python puts in `RepeatedLabelError.parsed_string`.
-fn generic_parse_strings(name: &str) -> Vec<(String, String)> {
-    parse(name, ModelType::Generic)
+/// A parse as strings, the form of `RepeatedLabelError.parsed_string`.
+pub(crate) fn as_strings(parsed: Vec<(String, Label)>) -> Vec<(String, String)> {
+    parsed
         .into_iter()
         .map(|(t, l)| (t, l.as_str().to_owned()))
         .collect()
@@ -292,6 +310,20 @@ fn generic_parse_strings(name: &str) -> Vec<(String, String)> {
 /// Internals exposed for the parity tests. Not part of the public API; may change without notice.
 #[doc(hidden)]
 pub mod __internal {
+    /// [`train`](crate::train::train) with the optimizer's progress printed to standard output.
+    ///
+    /// # Errors
+    ///
+    /// As [`train`](crate::train::train).
+    #[cfg(feature = "train")]
+    pub fn train_verbose(
+        examples: &[crate::train::Example],
+        options: &crate::train::Options,
+        out: &std::path::Path,
+    ) -> Result<crate::train::Summary, crate::train::TrainError> {
+        crate::train::run(examples, options, out, true)
+    }
+
     /// `(primary, secondary)` double metaphone code.
     #[must_use]
     pub fn double_metaphone(s: &str) -> (String, String) {

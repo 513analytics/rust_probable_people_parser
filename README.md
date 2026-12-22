@@ -10,11 +10,16 @@ and company) are embedded in the crate.
 ## Install
 
 ```sh
-cargo add probablepeople
+cargo add probablepeople@0.2
 ```
 
-The minimum supported Rust version is 1.88. Optional features: `serde` (derive `Serialize` / `Deserialize` on the
-outputs) and `cli` (the `probablepeople` command-line tool).
+The minimum supported Rust version is 1.88. All features are off by default:
+
+| Feature | Adds |
+|---|---|
+| `serde` | `Serialize` / `Deserialize` on the outputs |
+| `train` | the `train` module: read labeled XML and train a model |
+| `cli` | the `probablepeople` command-line tool (implies `serde`); with `train` too, its `train` command |
 
 ## Usage
 
@@ -87,21 +92,6 @@ An empty name is not an error: `tag("", ..)` is a `Person` with no components, a
 The models load once, lazily, on first use, and are shared read-only: call `parse` and `tag` from any number of threads.
 No input makes the library panic.
 
-### Command line
-
-```sh
-cargo install probablepeople --features cli
-
-probablepeople parse "Mr. John Smith"                  # token<TAB>label lines
-probablepeople tag   "Acme Widgets LLC" --type company # JSON, components in order
-printf 'John Smith\nAcme Inc.\n' | probablepeople tag --jsonl   # one name per line in, one JSON object per line out
-```
-
-`--type` is `generic` (default), `person` or `company`. With `--jsonl`, both `parse` and `tag` read one name per line
-from standard input and write one JSON object per line; a name that makes `tag` fail gives an `"error"` object instead of
-`"components"`. A failing single `tag` prints the error JSON on standard output, the message on standard error, and exits
-with status 1.
-
 ## Labels
 
 The label set is the union of the three models (`Label`; `as_str()` gives the exact string). The labels and what they
@@ -135,6 +125,52 @@ mean follow the [upstream documentation](https://probablepeople.readthedocs.io/e
 
 The person model uses 12 of these labels, the company model 11 and the generic model all 23.
 
+## Command line
+
+```sh
+cargo install probablepeople@0.2 --features cli,train   # leave out `train` if you do not need it
+```
+
+```text
+probablepeople parse [OPTIONS] [TEXT]
+probablepeople tag   [OPTIONS] [TEXT]
+probablepeople train [OPTIONS] -o MODEL XML...
+probablepeople --help | --version
+```
+
+| Option | Meaning |
+|---|---|
+| `--jsonl` | read one name per line from standard input (not with `TEXT`) |
+| `-t`, `--type T` | `generic` (default), `person` or `company` (not with `--model`) |
+| `--model PATH` | use your own model file |
+| `--` | end of options, so that `TEXT` may start with `-` |
+| `-o`, `--output PATH` | `train`: where to write the model (required) |
+| `--c1 F`, `--c2 F`, `--min-freq F`, `--max-iterations N` | `train`: see [Training](#training) |
+
+Options may come before or after `TEXT`, and `--opt=value` works like `--opt value`. Giving an option twice is an error.
+With no arguments the program prints its help, and `probablepeople <COMMAND> --help` lists a command's options and exit
+statuses.
+
+Every input gives one JSON object on one line, the same for a single `TEXT` and with `--jsonl`:
+
+```text
+$ probablepeople parse "Jane Smith"
+{"input":"Jane Smith","tokens":[{"token":"Jane","label":"GivenName"},{"token":"Smith","label":"Surname"}]}
+
+$ probablepeople tag "Jane Smith"
+{"input":"Jane Smith","name_type":"Person","components":{"GivenName":"Jane","Surname":"Smith"}}
+
+$ probablepeople tag "Van Der Berg, Hans"
+{"input":"Van Der Berg, Hans","error":{"type":"RepeatedLabelError","message":"...","repeated_label":"GivenName","tokens":[{"token":"Van","label":"GivenName"}, ...]}}
+```
+
+`train` prints `{"model":"PATH","examples_read":N,"duplicates_dropped":N,"examples_used":N}`.
+
+Exit status: `0` success; `1` a single `tag` hit a `RepeatedLabelError` (the JSON is still printed, the message also goes
+to standard error) or training failed; `2` a usage error, an unreadable model or an I/O error. With `--jsonl`, a
+`RepeatedLabelError` is reported on its own line and the status stays `0`. A line that is not UTF-8 is decoded lossily,
+and an empty line is an empty input.
+
 ## Parity with upstream
 
 The goal is the same output as probablepeople **0.5.6** (python-crfsuite 0.9.12, doublemetaphone 1.2) on every input:
@@ -151,13 +187,64 @@ the published crate, so the parity tests run from a repository checkout.
 
 The models are the unmodified model files from the probablepeople 0.5.6 wheel; see [`MODELS.md`](MODELS.md).
 
+## Your own models
+
+A `Parser` tags with a CRFsuite model file that you load, such as one trained by this crate. It has the same `parse` and
+`tag` as the free functions. One difference: in a `RepeatedLabelError`, `parsed_string` is that model's own parse, while
+the free `tag` always reports the generic model's, as Python does.
+
+```rust
+use probablepeople::Parser;
+
+// Any CRFsuite model using this crate's labels. Damaged files give an error, not a panic.
+let parser = Parser::from_bytes(include_bytes!("models/person_learned_settings.crfsuite"))?;
+assert_eq!(parser.tag("Jane Smith")?.get("Surname"), Some("Smith"));
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
 ## Training
 
-Retraining the models is planned for a later release. This version ships the official models.
+With the `train` feature the crate trains models from parserator's labeled XML, one element per name and one child per
+token, named after its label:
+
+```xml
+<NameCollection>
+  <Name><GivenName>Jane</GivenName> <Surname>Smith</Surname></Name>
+</NameCollection>
+```
+
+```sh
+probablepeople train -o person.crfsuite training/name_data/labeled/person_labeled.xml
+probablepeople tag "Jane Smith" --model person.crfsuite
+```
+
+From a library (`cargo add probablepeople@0.2 --features train`):
+
+```rust,ignore
+use probablepeople::{train, Parser};
+
+let examples = train::read_xml("person_labeled.xml")?;
+let summary = train::train(&examples, &train::Options::default(), "person.crfsuite")?;
+let parser = Parser::from_path("person.crfsuite")?;
+```
+
+The defaults are parserator's (`c1 = 0.1`, `c2 = 0.01`, `min_freq = 0`). Exact duplicate rows are dropped, keeping the
+first, so the same files give the same model bytes.
+
+Know this before you train:
+
+- The trainer is `crfs`, not CRFsuite. Its models are close to CRFsuite's on the same data but not identical, and the
+  official models cannot be reproduced. The embedded models are unchanged.
+- It has no `delta` stopping test, so it runs to `max_iterations`, by default 1,000.
+- It is much slower than CRFsuite: about 21 minutes for the upstream generic set and 1.5 minutes for the company
+  set, against under a minute.
+
+Measurements, including accuracy, are in
+[`parity/TRAINING.md`](https://github.com/513analytics/rust_probable_people_parser/blob/main/parity/TRAINING.md).
 
 ## Authorship
 
-The Rust code in this crate was written by Claude (Anthropic), Claude Opus 5.5 and Claude Sonnet 5.5, working in Claude
+The Rust code in this crate was written by Claude (Anthropic): Claude Opus 5.5, Claude Sonnet 5.5 and Claude Sonnet 5.6, working in Claude
 Code, directed and reviewed by 513 Analytics LLC.
 
 ## Credits
